@@ -57,8 +57,8 @@
  * the old names silently did nothing. A button is 16px icon + 2×inner +
  * 2×outer: 16 + 6 + 2 = 24px, down from compact's 16 + 12 + 4 = 32px. */
 :root{
-  --tab-min-height: 26px !important;
-  --tab-label-height: 1.7em !important;
+  --tab-min-height: 18px !important;
+  --tab-label-height: 1.4em !important;
   --tab-block-margin: 1px !important;
   --urlbar-height: 22px !important;
   --toolbarbutton-padding-inner: 3px !important;
@@ -79,7 +79,7 @@
  *
  * Keep in step with font.size.variable.x-western in user.js. Note this is the
  * base --tab-label-height above resolves its 1.7em against, so it must stay
- * comfortably below --tab-min-height (26px); at 12px that em lands on 20.4px.
+ * comfortably below --tab-min-height (18px); at 12px that em lands on 16.8px.
  *
  * The variable is this machine's override (userChrome.local.css, imported at the
  * top); 12px is the size every machine gets when it sets none. */
