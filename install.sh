@@ -681,16 +681,36 @@ fi
 
 # Intel's driver sits outside Mesa and nothing pulls it in — va-driver-all lets
 # apt pick iHD vs i965. AMD/nouveau get theirs inside Mesa, so there is nothing.
+# NVIDIA's proprietary driver has no VA-API at all: nvidia-vaapi-driver bridges
+# it to NVDEC. Only with that driver loaded — under nouveau the bridge can't work.
 va_detect() {
     local gpu
-    VAAPI_DRIVERS=""; VAAPI_PKG=""
+    VAAPI_DRIVERS=""; VAAPI_PKG=""; VA_NVIDIA=false
     has_cmd lspci || return 1
     gpu="$(lspci 2>/dev/null | grep -iE 'vga|3d controller|display controller' || true)"
     case "$gpu" in
         *Intel*)              VAAPI_DRIVERS="iHD i965"; VAAPI_PKG="va-driver-all" ;;
         *AMD*|*ATI*|*Radeon*) VAAPI_DRIVERS="radeonsi r600" ;;
+        *NVIDIA*)
+            [[ -r /proc/driver/nvidia/version ]] || return 1
+            VAAPI_DRIVERS="nvidia"; VAAPI_PKG="nvidia-vaapi-driver"; VA_NVIDIA=true ;;
         *) return 1 ;;
     esac
+}
+
+# xsessionrc_set NAME VALUE — one `export NAME=VALUE` line in ~/.xsessionrc,
+# read at the next login. An older value for NAME is replaced, never doubled.
+xsessionrc_set() {
+    local name="$1" value="$2" xsr="$HOME/.xsessionrc"
+    if grep -qsx "export $name=$value" "$xsr"; then
+        return 1
+    elif [[ "$DRY_RUN" == true ]]; then
+        would set "export $name=$value → $(tilde "$xsr")"
+        return 1
+    fi
+    touch "$xsr"
+    sed -i "/^export $name=/d" "$xsr"
+    printf 'export %s=%s\n' "$name" "$value" >> "$xsr"
 }
 
 # By name, not a glob over dri/: Mesa drops radeonsi/nouveau on every machine,
@@ -704,8 +724,8 @@ va_driver_present() {
 }
 
 if ! va_detect; then
-    # NVIDIA lands here too: its bridge needs the proprietary driver underneath.
-    skip "No Intel or AMD GPU found (or no lspci) — skipping the VA-API driver."
+    # NVIDIA on nouveau lands here too: the bridge needs the proprietary driver.
+    skip "No Intel, AMD or NVIDIA (proprietary driver) GPU found — skipping the VA-API driver."
 elif va_driver_present; then
     skip "VA-API driver already installed — video decodes on the GPU."
 elif [[ -z "$VAAPI_PKG" ]]; then
@@ -725,6 +745,22 @@ else
         skip "Confirm in about:support › Media › Codec support after a restart."
     else
         warn "Could not install $VAAPI_PKG (try 'sudo apt update' first) — video still decodes on the CPU."
+    fi
+fi
+
+# NVIDIA needs three variables on top of the driver (nvidia-vaapi-driver README):
+# libva can't pick "nvidia" on its own, the bridge must talk to the kernel driver
+# directly, and Firefox's RDD sandbox blocks the /dev/nvidia* files it opens.
+if [[ "${VA_NVIDIA:-false}" == true ]]; then
+    NV_ENV_CHANGED=false
+    for kv in LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct MOZ_DISABLE_RDD_SANDBOX=1; do
+        xsessionrc_set "${kv%%=*}" "${kv#*=}" && NV_ENV_CHANGED=true
+    done
+    if [[ "$NV_ENV_CHANGED" == true ]]; then
+        ok "NVIDIA video variables written to ~/.xsessionrc."
+        warn "They take effect at the next login — log out and back in, then restart Firefox."
+    elif [[ "$DRY_RUN" != true ]]; then
+        skip "~/.xsessionrc already exports the NVIDIA video variables."
     fi
 fi
 
