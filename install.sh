@@ -507,12 +507,12 @@ fi
 VIMIUMC_SLUG="vimium-c"
 VIMIUMC_ID="vimium-c@gdh1995.cn"
 
-# sync_vimium FILE EXT_ID NAME
+# sync_vimium_c FILE EXT_ID NAME
 #   Only FILE's keys are set, the rest of the row is kept. Vimium C writes its
 #   own keys there (vimSync, other options), and reads the row only when it is
 #   first installed, with an empty local store: so the file seeds a fresh
 #   install; later edits go in its options.
-sync_vimium() {
+sync_vimium_c() {
     local src="$REPO/$1" ext_id="$2" name="$3" db="$PROFILE/storage-sync-v2.sqlite"
     [[ -f "$src" ]] || return 0
     if ! has_cmd python3; then
@@ -614,7 +614,7 @@ elif [[ "$FF_RUNNING" == true ]]; then
     warn "Firefox is running — deferred the Vimium C settings (it holds the database open)."
     warn "Close Firefox and re-run. Prefs + userChrome.css were applied."
 else
-    sync_vimium vimium-c-settings.json "$VIMIUMC_ID" "Vimium C"
+    sync_vimium_c vimium-c-settings.json "$VIMIUMC_ID" "Vimium C"
 fi
 
 # ── Key bindings, via Mozilla's autoconfig mechanism ────────────────────────
