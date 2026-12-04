@@ -1,6 +1,6 @@
 # configuration-firefox
 
-My Firefox configuration: the look and feel, the add-ons, Vimium C's (or Vimium's) settings,
+My Firefox configuration: the look and feel, the add-ons, Vimium C's settings,
 and browser-level key bindings. One idempotent `./install.sh` applies all of it.
 
 That is the **whole** scope — it is not a profile sync. Bookmarks, history,
@@ -27,8 +27,7 @@ up front with all its others, so the installer doesn't have to.
 | `user.js` | curated prefs — toolbar layout, Gruvbox theme, blank new tab, no autofill/password manager, Firefox's speculative connections kept on |
 | `chrome/userChrome.css` | folds the whole browser UI away on **Ctrl+Shift+B**; it starts shown |
 | `extensions.conf` | the add-on catalogue, as `id\|amo-slug\|label\|default` |
-| `vimium-c-settings.json` | Vimium C's Gruvbox hint/HUD CSS — the default vim-keys add-on |
-| `vimium-settings.json` | Vimium's key mappings and its Gruvbox hint/vomnibar CSS — for a machine that picks Vimium instead |
+| `vimium-c-settings.json` | Vimium C's Gruvbox hint/HUD CSS and its one key mapping |
 | `autoconfig/` | `firefox.cfg` + `autoconfig.js` — the tab key bindings and the tab list in the window title, installed into `/usr/lib/firefox` |
 
 ## Installing
@@ -48,7 +47,7 @@ invisible to it and only the system-wide half would land — it refuses rather t
 do that quietly.
 
 It writes five things and nothing more: `user.js` and `chrome/` into the active
-profile, the add-on policy into `/etc/firefox/policies/policies.json`, Vimium's
+profile, the add-on policy into `/etc/firefox/policies/policies.json`, Vimium C's
 own row in `storage-sync-v2.sqlite`, and the two autoconfig files into
 `/usr/lib/firefox`. Every one of them is compared first, so a machine that is
 already up to date is not written to at all — no backups, no mtime changes. That
@@ -76,8 +75,7 @@ visible at once, arrow keys to move, space to tick, `a` for all and `n` for none
    ↑/↓ move · space toggle · a all · n none · enter confirm
 
  ❯ [x] uBlock Origin — content blocker
-   [x] Vimium C — vim keys for the web, much faster link hints than Vimium
-   [ ] Vimium — the original; pick it instead of Vimium C, not with it
+   [x] Vimium C — vim keys for the web, fast link hints
    [x] Gruvbox — the browser theme user.js selects
    [ ] Bitwarden — password manager (needs your account)
    [ ] Wappalyzer — what a site is built with
@@ -102,10 +100,8 @@ unticked. An empty answer is a real answer — "none" — and is recorded as one
 
 Unticking one **never uninstalls it**. The policy stops declaring the add-on and
 Firefox leaves what is installed alone — remove it in `about:addons` if that is
-what you meant. Two exceptions: Vimium and Vimium C, unticked, get no
-settings row written; and **ticking Vimium C without Vimium uninstalls Vimium**
-(the policy's `Extensions.Uninstall`), because the two would fight over every
-key. Tick Vimium again (and untick Vimium C) to get it back.
+what you meant. One exception: Vimium C, unticked, gets no settings row
+written.
 
 Add a new add-on by appending a line to `extensions.conf` — its ID (from
 `about:debugging`), its addons.mozilla.org slug, a label, `1`/`0` for whether
@@ -121,23 +117,18 @@ hand. The deb reads that path directly (and Ubuntu's snap read it through its
 `sudo`; on a cron path with no terminal it is skipped with a warning, and the
 rest of the config still applies.
 
-Vimium's options live in `chrome.storage.sync`, which Firefox keeps as one JSON
+Vimium C's options live in `chrome.storage.sync`, which Firefox keeps as one JSON
 blob per extension in `storage-sync-v2.sqlite`; `install.sh` writes that row
 directly (creating the database if this is a brand-new profile). It only does so
 while Firefox is **closed** — it holds that database open.
 
-**Vimium C is the default**, not Vimium: the same default keys, with much faster
-link hints (`f`/`F`) on Firefox, where Vimium measures every link on the page at
-each press. A machine that had picked Vimium is moved to Vimium C once, by
-`install.sh` itself (the marker `~/.cache/firefox-config/vimium-c-switched`
-stops it from undoing a later pick of Vimium). Its settings go through the same database, with
-one difference: Vimium C reads that row only on its **first install**, into an
+Vimium C reads that row only on its **first install**, into an
 empty local store, and from then on keeps its own copy. So
 `vimium-c-settings.json` seeds a fresh install, and `install.sh` only sets the
 keys the file names, leaving the rest of Vimium C's row alone. Change it later
 in its own options page (or remove and reinstall it to re-read the file). It
 needs no `unmap <c-d>`: Vimium C does not bind `<c-d>`. Its one key mapping, `map W moveTabToNewWindow`,
-keeps Vimium's `W` (tab to a new window): Vimium C's own `W` moves the tab to the
+makes `W` move the tab to a new window: Vimium C's own `W` moves it to the
 next window that is already open.
 
 ## The foldable UI
@@ -175,8 +166,7 @@ switch tabs.
 
 Vertical moves between tabs, horizontal moves through history, so `h/j/k/l` is
 the whole navigation set on one hand. This replaces `Ctrl+Tab` /
-`Ctrl+Shift+Tab`, which are awkward to reach. The jump and duplicate bindings
-used to be Vimium mappings and moved here.
+`Ctrl+Shift+Tab`, which are awkward to reach.
 
 `Browser:Back` and `Browser:Forward` ship `disabled="true"` and Firefox flips
 that as the session history changes; a `<key>` naming a disabled command doesn't
@@ -189,11 +179,11 @@ bound to `modifiers="alt"`, have never done anything on this desktop. `Mod4` is
 bound to nothing anywhere, so Super is free. On Linux it reaches Gecko as the
 `meta` modifier.
 
-**Browser level, not Vimium.** Vimium is a content script, so it isn't running on
+**Browser level, not Vimium C.** Vimium C is a content script, so it isn't running on
 `chrome://` or `about:` pages, `addons.mozilla.org`, `view-source:`, the PDF
 viewer, or while focus is in the address bar. That last set is the problem:
 `user.js` points the new tab at `chrome://browser/content/blanktab.html`, so
-**every fresh tab** was a page where the old Vimium tab keys did nothing. A
+**every fresh tab** would be a page where Vimium C's tab keys do nothing. A
 `<key>` in the browser's own keyset has none of those holes — same mechanism
 `Ctrl+T` and `Ctrl+W` come through — and each one is `reserved`, so a page that
 captures keys can't swallow it either.
@@ -224,9 +214,7 @@ from that window — every one is `reserved`, so a live one never gets past chro
 nothing documents — so the built-in is *removed* rather than shadowed.
 Bookmarking is still on the star button, the Bookmarks menu and `Ctrl+Shift+O`.
 To take Ctrl+d back, drop the `ble_key_duplicateTab` row and the `FREED_KEYS`
-entry in `firefox.cfg`. Vimium's side is handled too: its default `<c-d>` is a
-half-page scroll, so `vimium-settings.json` carries `unmap <c-d>` and nothing
-else.
+entry in `firefox.cfg`.
 
 ## The tab list in the window title
 

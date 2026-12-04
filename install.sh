@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Apply this repo into Firefox: prefs, userChrome.css, add-on policy, Vimium's
+# Apply this repo into Firefox: prefs, userChrome.css, add-on policy, Vimium C's
 # settings, and the browser-level key bindings. Idempotent, safe to re-run.
 #
 # Usage:
@@ -356,23 +356,6 @@ selected() {
     return 1
 }
 
-# ── One-time switch: Vimium → Vimium C ──────────────────────────────────────
-# Vimium C replaced Vimium as the default (same keys, much faster link hints on
-# Firefox). A machine that had picked Vimium is moved over once, whatever the
-# selection came from; the marker stops this from undoing a later, deliberate
-# pick of Vimium. The policy below then uninstalls Vimium, so the two never
-# fight over the same keys.
-SWITCH_MARK="$STATE_DIR/vimium-c-switched"
-SWITCHED=false
-if [[ ! -f "$SWITCH_MARK" ]] && selected vimium-ff && ! selected vimium-c; then
-    for i in "${!SELECTED[@]}"; do [[ "${SELECTED[$i]}" == vimium-ff ]] && SELECTED[$i]=vimium-c; done
-    SWITCHED=true
-    step "Add-ons: Vimium → Vimium C, the new default (much faster link hints). Vimium is uninstalled; pick it again to get it back."
-fi
-if [[ ! -f "$SWITCH_MARK" && "$DRY_RUN" != true ]]; then
-    mkdir -p "$STATE_DIR" && : > "$SWITCH_MARK"
-fi
-
 case "$selection_source" in
     asked)      step "Add-ons: ${#SELECTED[@]} selected — ${SELECTED[*]:-none}" ;;
     remembered) skip "Add-ons: ${#SELECTED[@]} selected — ${SELECTED[*]:-none} (your last choice; --extensions= to change)" ;;
@@ -382,11 +365,11 @@ esac
 # Only for an explicit --extensions=: recording the defaults would invent a
 # choice nobody made. Truncate-then-append, since `printf` on an empty array
 # still writes a blank line and "none" has to record as an empty file.
-if [[ ( "$selection_source" == asked || "$SWITCHED" == true ) && "$DRY_RUN" != true ]]; then
+if [[ "$selection_source" == asked && "$DRY_RUN" != true ]]; then
     mkdir -p "$STATE_DIR"
     : > "$STATE_FILE"
     for slug in ${SELECTED[@]+"${SELECTED[@]}"}; do printf '%s\n' "$slug" >> "$STATE_FILE"; done
-elif [[ "$selection_source" == asked || "$SWITCHED" == true ]]; then
+elif [[ "$selection_source" == asked ]]; then
     would remember "${SELECTED[*]:-none} → $(tilde "$STATE_FILE")"
 fi
 
@@ -414,12 +397,6 @@ build_policies() {
         printf '      }'
     done
     printf '\n    }'
-    # The one add-on this ever removes: Vimium, when Vimium C replaces it. Both
-    # running means two handlers for every key. Ticking Vimium again (and not
-    # Vimium C) drops this line, and the policy installs it back.
-    if selected vimium-c && ! selected vimium-ff; then
-        printf ',\n    "Extensions": {\n      "Uninstall": ["{d7742d87-e61d-4b78-b8a1-b469842139fa}"]\n    }'
-    fi
     printf '\n  }\n}\n'
 }
 
@@ -524,22 +501,19 @@ if [[ -d "$REPO/chrome" ]]; then
     done < <(find "$REPO/chrome" -type f -print0)
 fi
 
-# ── Vimium's (and Vimium C's) settings ──────────────────────────────────────
-# Their options are one JSON blob per extension in storage-sync-v2.sqlite, which
-# Firefox holds open — so this is the one write that waits for it to close.
-VIMIUM_SLUG="vimium-ff"
-VIMIUM_ID="{d7742d87-e61d-4b78-b8a1-b469842139fa}"
+# ── Vimium C's settings ─────────────────────────────────────────────────────
+# Its options are one JSON blob in storage-sync-v2.sqlite, which Firefox holds
+# open — so this is the one write that waits for it to close.
 VIMIUMC_SLUG="vimium-c"
 VIMIUMC_ID="vimium-c@gdh1995.cn"
 
-# sync_vimium FILE EXT_ID MODE NAME
-#   replace — the row becomes FILE (Vimium: the repo is the whole truth).
-#   merge   — only FILE's keys are set, the rest of the row is kept. Vimium C
-#             writes its own keys there (vimSync, other options), and reads the
-#             row only when it is first installed, with an empty local store:
-#             so the file seeds a fresh install; later edits go in its options.
+# sync_vimium FILE EXT_ID NAME
+#   Only FILE's keys are set, the rest of the row is kept. Vimium C writes its
+#   own keys there (vimSync, other options), and reads the row only when it is
+#   first installed, with an empty local store: so the file seeds a fresh
+#   install; later edits go in its options.
 sync_vimium() {
-    local src="$REPO/$1" ext_id="$2" mode="$3" name="$4" db="$PROFILE/storage-sync-v2.sqlite"
+    local src="$REPO/$1" ext_id="$2" name="$3" db="$PROFILE/storage-sync-v2.sqlite"
     [[ -f "$src" ]] || return 0
     if ! has_cmd python3; then
         warn "python3 not found — skipped the $name settings."
@@ -550,14 +524,14 @@ sync_vimium() {
         return 0
     fi
     local result
-    result="$(python3 - "$db" "$src" "$ext_id" "$db.backup" "$mode" <<'PY'
+    result="$(python3 - "$db" "$src" "$ext_id" "$db.backup" <<'PY'
 import json, os, shutil, sqlite3, sys
 
-db, src, ext_id, backup, mode = sys.argv[1:6]
+db, src, ext_id, backup = sys.argv[1:5]
 want = json.load(open(src))
 
 def read_current(path):
-    """Vimium's blob in PATH, or None if there is none we can use. Read-only, and
+    """Vimium C's blob in PATH, or None if there is none we can use. Read-only, and
     deliberately lets a corrupt file raise before anything has been written."""
     con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
@@ -589,15 +563,11 @@ def plain(v):
         return v.get("d")
     return v
 
-if mode == "merge":
-    base = current if isinstance(current, dict) else {}
-    if all(plain(base.get(k)) == v for k, v in want.items()):
-        print("unchanged")
-        sys.exit(0)
-    want = {**base, **want}
-elif current == want:
+base = current if isinstance(current, dict) else {}
+if all(plain(base.get(k)) == v for k, v in want.items()):
     print("unchanged")
     sys.exit(0)
+want = {**base, **want}
 
 if had_db:
     shutil.copy2(db, backup)
@@ -638,18 +608,14 @@ PY
     fi
 }
 
-apply_vimium() {   # SLUG FILE EXT_ID MODE NAME
-    if ! selected "$1"; then
-        skip "$5 not selected — its settings were not written."
-    elif [[ "$FF_RUNNING" == true ]]; then
-        warn "Firefox is running — deferred the $5 settings (it holds the database open)."
-        warn "Close Firefox and re-run. Prefs + userChrome.css were applied."
-    else
-        sync_vimium "$2" "$3" "$4" "$5"
-    fi
-}
-apply_vimium "$VIMIUM_SLUG"  vimium-settings.json   "$VIMIUM_ID"  replace Vimium
-apply_vimium "$VIMIUMC_SLUG" vimium-c-settings.json "$VIMIUMC_ID" merge   "Vimium C"
+if ! selected "$VIMIUMC_SLUG"; then
+    skip "Vimium C not selected — its settings were not written."
+elif [[ "$FF_RUNNING" == true ]]; then
+    warn "Firefox is running — deferred the Vimium C settings (it holds the database open)."
+    warn "Close Firefox and re-run. Prefs + userChrome.css were applied."
+else
+    sync_vimium vimium-c-settings.json "$VIMIUMC_ID" "Vimium C"
+fi
 
 # ── Key bindings, via Mozilla's autoconfig mechanism ────────────────────────
 # firefox.cfg is the privileged script, autoconfig.js the pref that points at

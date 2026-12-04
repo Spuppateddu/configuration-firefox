@@ -163,7 +163,7 @@
 }
 
 /* ── Peek: Ctrl+L, customize mode, and modal/panel states ──────────────────
- * Anything that focuses the urlbar (Ctrl+L, Vimium's `o`, a keyword search)
+ * Anything that focuses the urlbar (Ctrl+L, Vimium C's `o`, a keyword search)
  * or opens a panel anchored in the chrome reveals the toolbar while it lasts. */
 :root:is([window-modal-open],[customizing]) toolbar #searchbar-new[popover],
 :root:is([window-modal-open],[customizing]) #urlbar[popover],
