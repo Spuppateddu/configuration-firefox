@@ -410,8 +410,11 @@ build_policies | write_root "$POLICY_FILE" 0644 \
 # ── The active profile ──────────────────────────────────────────────────────
 # ~/.mozilla first: 70-firefox.sh leaves the old ~/snap copy as a rollback, so
 # checking snap-first would sync into the dead profile forever after.
+# Firefox 147+ creates new profiles under $XDG_CONFIG_HOME/mozilla/firefox; it
+# still uses ~/.mozilla when that already exists, so this order matches its own.
 FF_ROOT=""
-for candidate in "$HOME/.mozilla/firefox" "$HOME/snap/firefox/common/.mozilla/firefox"; do
+for candidate in "$HOME/.mozilla/firefox" "${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox" \
+                 "$HOME/snap/firefox/common/.mozilla/firefox"; do
     [[ -f "$candidate/profiles.ini" ]] && { FF_ROOT="$candidate"; break; }
 done
 
