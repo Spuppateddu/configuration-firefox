@@ -272,7 +272,7 @@ if [[ -f "$EXT_CONF" ]]; then
         EXT_PRIVATE+=("${private:-0}")
     done < "$EXT_CONF"
 else
-    warn "No extensions.conf in $(tilde "$REPO") — no add-on policy will be written."
+    warn "No extensions.conf in $(tilde "$REPO") — the policy will name no add-on."
 fi
 
 # ── Add-ons: the selection ──────────────────────────────────────────────────
@@ -376,6 +376,8 @@ fi
 # ── The policy file ─────────────────────────────────────────────────────────
 # Mozilla's supported way to declare add-ons. `normal_installed` = installed at
 # the next start and kept updated from AMO, still removable by hand.
+# SearchEngines.Default makes DuckDuckGo the default engine. Firefox applies it
+# once, at the next start, so a default you pick later in Settings is kept.
 POLICY_FILE="/etc/firefox/policies/policies.json"
 
 build_policies() {
@@ -396,14 +398,14 @@ build_policies() {
         printf '\n'
         printf '      }'
     done
-    printf '\n    }'
+    printf '\n    },\n'
+    printf '    "SearchEngines": {\n      "Default": "DuckDuckGo"\n    }'
     printf '\n  }\n}\n'
 }
 
-if [[ ${#EXT_ID[@]} -gt 0 ]]; then
-    build_policies | write_root "$POLICY_FILE" 0644 \
-        || warn "Add-on policy not applied — the rest of the config still is."
-fi
+# Always written, also with no add-on: the default search engine is in it too.
+build_policies | write_root "$POLICY_FILE" 0644 \
+    || warn "Policy not applied (add-ons, DuckDuckGo as default search) — the rest of the config still is."
 
 # ── The active profile ──────────────────────────────────────────────────────
 # ~/.mozilla first: 70-firefox.sh leaves the old ~/snap copy as a rollback, so

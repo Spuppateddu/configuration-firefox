@@ -4,8 +4,9 @@ My Firefox configuration: the look and feel, the add-ons, Vimium C's settings,
 and browser-level key bindings. One idempotent `./install.sh` applies all of it.
 
 That is the **whole** scope — it is not a profile sync. Bookmarks, history,
-cookies, logins, sessions, containers and search engines stay yours and are never
-touched.
+cookies, logins, sessions, containers and your list of search engines stay yours
+and are never touched. The one search setting it makes: DuckDuckGo is the default
+engine.
 
 ```sh
 git clone https://github.com/Spuppateddu/configuration-firefox.git ~/linux-configuration/firefox
@@ -36,7 +37,7 @@ up front with all its others, so the installer doesn't have to.
 ./install.sh                    apply everything, asking which add-ons to install
 ./install.sh --extensions=ublock-origin,vimium-c
 ./install.sh --extensions=all   every add-on in extensions.conf
-./install.sh --extensions=none  no add-on policy at all
+./install.sh --extensions=none  the policy names no add-on
 ./install.sh --dry-run          preview, change nothing (or DRY_RUN=true)
 ```
 
@@ -280,9 +281,11 @@ file/`mailto:` handlers, search engines, or window state — and it never disabl
 removes or reconfigures an add-on you installed yourself, because the policy
 names only the ones you selected.
 
-Search engines are the one thing you set by hand: Firefox keeps them in a single
-`search.json.mozlz4` blob, so syncing it would replace the whole list. Pick your
-default once in Settings › Search.
+The list of search engines is never synced: Firefox keeps it in a single
+`search.json.mozlz4` blob, so syncing it would replace the whole list. Only the
+**default engine** is set: the policy file says `SearchEngines.Default:
+DuckDuckGo`. Firefox applies that once, at its next start, so if you later pick
+another default in Settings › Search, your choice stays.
 
 `user.js` and `chrome/` are files Firefox only ever reads and this repo owns
 outright — **managed**, not seeded — so they are re-applied on every run and take

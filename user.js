@@ -164,7 +164,7 @@ user_pref("app.shield.optoutstudies.enabled", false);
 
 // Search engines are NOT synced — the file that holds them (search.json.mozlz4)
 // is a whole-list replacement, so it would drop any engine you added on this
-// machine. Pick your default once in Settings › Search; it then stays put.
+// machine. The default engine (DuckDuckGo) is set by install.sh's policy file.
 
 // ── Passwords / autofill: Bitwarden owns this, Firefox stays out ─────────────
 user_pref("signon.rememberSignons", false);
