@@ -299,3 +299,9 @@ and appended to `user.js` in this order, so their prefs win: `user.local.js`
 choices, from its `settings.local` — today `browser.tabs.inTitlebar`, i.e.
 whether Firefox draws a title bar of its own). Neither exists when you run this
 repo on its own, and nothing here needs them.
+
+`chrome/` has two more of the same kind, imported by `userChrome.css`:
+`userChrome.local.css` (the chrome font size, from `fonts.local`) and
+`userChrome.settings.local.css` (the selected tab's colour, from
+`settings.local` — the focused i3 window's colour). Without them the font stays
+12px and the selected tab keeps the theme's colours.

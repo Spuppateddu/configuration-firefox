@@ -3,6 +3,11 @@
  * before any rule; absent, the 12px default further down stands. */
 @import url("userChrome.local.css");
 
+/* This machine's focus colour, git-ignored too and written from
+ * best-linux-environment's settings.local (BLE_I3_BORDER_COLOR, the focused
+ * window in i3). Absent, the selected tab keeps the theme's own colours. */
+@import url("userChrome.settings.local.css");
+
 /* Foldable Firefox chrome — the browser UI hides on a key, without fullscreen.
  * user.js decides which way it starts; right now it starts shown.
  *
@@ -85,6 +90,23 @@
  * top); 12px is the size every machine gets when it sets none. */
 :root{
   font-size: var(--ble-ui-font-size, 12px) !important;
+}
+
+/* ── The selected tab, in the focused i3 window's colour ───────────────────
+ * --ble-focus-color / --ble-focus-text come from userChrome.settings.local.css
+ * (imported at the top): the colour of the focused window's border in i3, and
+ * a black or white that reads on it. With neither set, both rules fall back to
+ * the variables Firefox itself uses here, so nothing changes.
+ *
+ * Rules on the elements rather than an override of the two variables: Firefox
+ * sets those per theme and per density in tab.tokens.css, on selectors that
+ * change between releases (names below are Firefox 162's; before the rename
+ * they were --tab-selected-bgcolor / --tab-selected-textcolor). */
+.tabbrowser-tab > .tab-stack > .tab-background[selected]{
+  background-color: var(--ble-focus-color, var(--tab-background-color-selected)) !important;
+}
+.tabbrowser-tab > .tab-stack > .tab-content[selected]{
+  color: var(--ble-focus-text, var(--tab-text-color-selected)) !important;
 }
 
 :root[sizemode="maximized"]{
