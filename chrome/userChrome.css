@@ -105,6 +105,16 @@
 .tabbrowser-tab > .tab-stack > .tab-background[selected]{
   background-color: var(--ble-focus-color, var(--tab-background-color-selected)) !important;
 }
+/* Firefox 162's "Nova" look rings the selected tab with a violet → orange
+ * gradient (tab.tokens.css, --tab-border-color-accent), painted as a
+ * background layer under a 1px transparent border, not as a real border, so
+ * the colour above does not cover it. Drop that layer and the outline: the
+ * selected tab is then one flat colour, with no ring. Multi-selected tabs keep
+ * their focus outline, which is what marks them. */
+.tabbrowser-tab > .tab-stack > .tab-background[selected]:not([multiselected]){
+  background-image: none !important;
+  outline-color: transparent !important;
+}
 .tabbrowser-tab > .tab-stack > .tab-content[selected]{
   color: var(--ble-focus-text, var(--tab-text-color-selected)) !important;
 }
