@@ -126,6 +126,20 @@
 :root[sizemode="fullscreen"],
 :root[sizemode="fullscreen"] #navigator-toolbox{ margin-top: 0 !important; }
 
+/* ── Square, opaque popups ─────────────────────────────────────────────────
+ * Menus, panels and tooltips are drawn with rounded corners and a shadow
+ * margin: transparent pixels. picom stops compositing the whole X screen
+ * while any window is fullscreen (a game: unredir = "forced" in i3's
+ * picom.conf), and without a compositor those pixels show black. So always do
+ * what Firefox's own popup.css does when the WM has no alpha
+ * (not (-moz-gtk-csd-transparency-available)): square and opaque. */
+:is(menupopup, panel) {
+  opacity: 1 !important;
+  --panel-box-shadow-margin: 0px !important;
+  --panel-border-radius: 0px !important;
+}
+tooltip { border-radius: 0 !important; }
+
 /* ── The state bit, never rendered ─────────────────────────────────────────
  * Ctrl+Shift+B toggles this element's `collapsed` attribute. Keep it out of
  * sight in both states — we only ever read it in the selectors below. */

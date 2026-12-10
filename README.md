@@ -26,7 +26,8 @@ up front with all its others, so the installer doesn't have to.
 | --- | --- |
 | `install.sh` | applies everything below; safe to re-run, and it is re-run at every boot |
 | `user.js` | curated prefs — toolbar layout, Gruvbox theme, blank new tab, no autofill/password manager, Firefox's speculative connections kept on |
-| `chrome/userChrome.css` | folds the whole browser UI away on **Ctrl+Shift+B**; it starts shown |
+| `chrome/userChrome.css` | folds the whole browser UI away on **Ctrl+Shift+B** (it starts shown); square, opaque menus and tooltips, so they get no black edges when picom stops compositing for a fullscreen game |
+| `chrome/userContent.css` | square extension popups, for the same reason |
 | `extensions.conf` | the add-on catalogue, as `id\|amo-slug\|label\|default` |
 | `vimium-c-settings.json` | Vimium C's Gruvbox hint/HUD CSS and its one key mapping |
 | `autoconfig/` | `firefox.cfg` + `autoconfig.js` — the tab key bindings and the tab list in the window title, installed into `/usr/lib/firefox` |

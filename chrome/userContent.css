@@ -1,0 +1,9 @@
+/* Square extension popups (uBlock, Vimium C, ...), to match the square, opaque
+ * panels of userChrome.css. Firefox gives the popup page itself rounded
+ * corners (extension-popup-panel.css): transparent pixels, which show black
+ * when picom stops compositing for a fullscreen game. Firefox squares them on
+ * its own only when the WM has no alpha; this does it always. Only popup
+ * pages set that radius, so other extension pages are unchanged. */
+@-moz-document url-prefix("moz-extension://") {
+  body { border-radius: 0 !important; }
+}
