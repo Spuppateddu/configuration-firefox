@@ -15,3 +15,6 @@ chrome/userChrome.local.css
 # ...and its prefs, written from that repo's settings.local.
 user.settings.local.js
 chrome/userChrome.settings.local.css
+
+# This machine's Vimium C colours, written from that repo's settings.local.
+vimium-c-colors.local.css

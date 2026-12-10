@@ -469,11 +469,19 @@ step "Target profile: $(tilde "$PROFILE")"
 # test -L, not -e: its target never exists, so -e is false even while Firefox is
 # open. (.parentlock is NOT usable here: on Linux it survives shutdown, so -e on
 # it is true forever.) pgrep -f, because -x tests the process name and the deb's
-# is `firefox-bin`, not `firefox`. Either signal alone is enough: a stale lock
-# after a crash only defers the write, which is the safe direction.
+# is `firefox-bin`, not `firefox`. Either signal alone is enough — but a lock
+# whose process is gone is stale: Firefox does not always remove it on exit, and
+# counting it would defer the write for good. The pid is after the '+'.
+lock_alive() {
+    local target pid
+    target="$(readlink "$PROFILE/lock" 2>/dev/null)" || return 1
+    pid="${target##*+}"
+    [[ "$pid" =~ ^[0-9]+$ ]] || return 0     # a target we cannot read: assume it is live
+    kill -0 "$pid" 2>/dev/null
+}
 FF_RUNNING=false
 if [[ "$DRY_RUN" != true ]] \
-   && { [[ -L "$PROFILE/lock" ]] || pgrep -f '(^|/)firefox(-bin)?( |$)' >/dev/null 2>&1; }; then
+   && { lock_alive || pgrep -f '(^|/)firefox(-bin)?( |$)' >/dev/null 2>&1; }; then
     FF_RUNNING=true
 fi
 
@@ -512,11 +520,17 @@ fi
 VIMIUMC_SLUG="vimium-c"
 VIMIUMC_ID="vimium-c@gdh1995.cn"
 
+# This machine's colours for the hints and the find (/), written by
+# best-linux-environment from its settings.local and git-ignored. Its CSS goes
+# after the repo's, so it wins.
+VIMIUMC_COLORS="$REPO/vimium-c-colors.local.css"
+
 # sync_vimium_c FILE EXT_ID NAME
 #   Only FILE's keys are set, the rest of the row is kept. Vimium C writes its
 #   own keys there (vimSync, other options), and reads the row only when it is
 #   first installed, with an empty local store: so the file seeds a fresh
-#   install; later edits go in its options.
+#   install. userDefinedCss gets the colours file after it. The copy already
+#   installed gets the same CSS from vimium-c-local.py, right after.
 sync_vimium_c() {
     local src="$REPO/$1" ext_id="$2" name="$3" db="$PROFILE/storage-sync-v2.sqlite"
     [[ -f "$src" ]] || return 0
@@ -529,11 +543,15 @@ sync_vimium_c() {
         return 0
     fi
     local result
-    result="$(python3 - "$db" "$src" "$ext_id" "$db.backup" <<'PY'
+    result="$(python3 - "$db" "$src" "$ext_id" "$db.backup" "$VIMIUMC_COLORS" <<'PY'
 import json, os, shutil, sqlite3, sys
 
-db, src, ext_id, backup = sys.argv[1:5]
+db, src, ext_id, backup, colors = sys.argv[1:6]
 want = json.load(open(src))
+# The same merge as vimium-c-local.py's merged_css().
+if os.path.isfile(colors):
+    with open(colors, encoding="utf-8") as f:
+        want["userDefinedCss"] = want.get("userDefinedCss", "").rstrip("\n") + "\n\n" + f.read().rstrip("\n")
 
 def read_current(path):
     """Vimium C's blob in PATH, or None if there is none we can use. Read-only, and
@@ -620,6 +638,18 @@ elif [[ "$FF_RUNNING" == true ]]; then
     warn "Close Firefox and re-run. Prefs + userChrome.css were applied."
 else
     sync_vimium_c vimium-c-settings.json "$VIMIUMC_ID" "Vimium C"
+    # The copy already installed: its CSS, so a colour change reaches it too.
+    if [[ "$DRY_RUN" == true ]]; then
+        would write "Vimium C's CSS → its storage in $(tilde "$PROFILE")"
+    elif has_cmd python3; then
+        case "$(python3 -I "$REPO/vimium-c-local.py" "$PROFILE" "$VIMIUMC_ID" \
+                    "$REPO/vimium-c-settings.json" "$VIMIUMC_COLORS" "$STATE_DIR/vimium-c-backup" 2>/dev/null)" in
+            written)       ok "applied Vimium C's CSS to the installed copy — it shows at the next start." ;;
+            unchanged)     skip "Vimium C's CSS already up to date." ;;
+            not-installed) skip "Vimium C not started yet — the synced settings seed it." ;;
+            *)             warn "Could not write Vimium C's CSS into its storage — paste it in its options (Custom CSS)." ;;
+        esac
+    fi
 fi
 
 # ── Key bindings, via Mozilla's autoconfig mechanism ────────────────────────

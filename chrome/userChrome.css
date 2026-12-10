@@ -4,7 +4,7 @@
 @import url("userChrome.local.css");
 
 /* This machine's focus colour, git-ignored too and written from
- * best-linux-environment's settings.local (BLE_I3_BORDER_COLOR, the focused
+ * best-linux-environment's settings.local (BLE_PRIMARY_COLOR, the focused
  * window in i3). Absent, the selected tab keeps the theme's own colours. */
 @import url("userChrome.settings.local.css");
 
