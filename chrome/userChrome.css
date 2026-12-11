@@ -140,6 +140,15 @@
 }
 tooltip { border-radius: 0 !important; }
 
+/* ── Square everything ─────────────────────────────────────────────────────
+ * The whole desktop is square (i3, the eww bar, rofi, dunst, GTK menus), so
+ * the browser's own UI is too: tabs, the urlbar and its dropdown, buttons, the
+ * find bar, badges. One blunt rule instead of a list of variables: Firefox
+ * renames its radius tokens from release to release (162's "Nova" added new
+ * ones), and a list goes stale. userChrome.css styles the browser chrome only:
+ * web pages keep their own corners. */
+*, *::before, *::after { border-radius: 0 !important; }
+
 /* ── The state bit, never rendered ─────────────────────────────────────────
  * Ctrl+Shift+B toggles this element's `collapsed` attribute. Keep it out of
  * sight in both states — we only ever read it in the selectors below. */
