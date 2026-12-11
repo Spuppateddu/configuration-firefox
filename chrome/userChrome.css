@@ -140,6 +140,11 @@
 }
 tooltip { border-radius: 0 !important; }
 
+/* Nothing pops up under a hovered tab: not the preview card (also off in
+ * user.js), not the title tooltip Firefox falls back to. */
+#tab-preview-panel,
+#tabbrowser-tab-tooltip { display: none !important; }
+
 /* ── Square everything ─────────────────────────────────────────────────────
  * The whole desktop is square (i3, the eww bar, rofi, dunst, GTK menus), so
  * the browser's own UI is too: tabs, the urlbar and its dropdown, buttons, the

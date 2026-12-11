@@ -119,6 +119,9 @@ user_pref("browser.sessionstore.resume_from_crash", false);
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
 user_pref("browser.tabs.groups.smart.userEnabled", false);   // no AI tab grouping
+// No card under a hovered tab (title, address, thumbnail): userChrome.css also
+// hides the plain tooltip Firefox shows in its place when the card is off.
+user_pref("browser.tabs.hoverPreview.enabled", false);
 user_pref("browser.tabs.hoverPreview.showThumbnails", false);
 // No "Translate this page?" pop-up; translating by hand (page menu) still works.
 user_pref("browser.translations.automaticallyPopup", false);
